@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>【WING】- to MP3 - Ver1.0</title>
+  <title>【WING】- Audio Converter (MP3 / WAV) - Ver1.1</title>
   <!-- ブラウザ上でMP3エンコードを行うためのライブラリ -->
   <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
   <style>
@@ -67,7 +67,7 @@
     }
 
     header h1 {
-      font-size: 1.45rem;
+      font-size: 1.4rem;
       font-weight: 900;
       letter-spacing: 0.04em;
       background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple), var(--neon-pink));
@@ -128,10 +128,10 @@
     }
 
     .upload-subtext {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--text-sub);
       margin-top: 8px;
-      line-height: 1.5;
+      line-height: 1.6;
     }
 
     input[type="file"] {
@@ -165,12 +165,18 @@
       white-space: nowrap;
     }
 
-    /* ビットレート選択（大きめボタン） */
+    /* 設定ボックス（形式・ビットレート選択） */
     .setting-box {
       background: var(--card-bg);
       border-radius: 18px;
       padding: 16px;
       border: 1px solid var(--border-glow);
+      transition: opacity 0.2s ease;
+    }
+
+    .setting-box.disabled-box {
+      opacity: 0.45;
+      pointer-events: none;
     }
 
     .setting-label {
@@ -182,35 +188,54 @@
       letter-spacing: 0.04em;
     }
 
+    .format-group {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
     .bitrate-group {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 10px;
     }
 
-    .bitrate-btn {
+    .option-btn {
       min-height: 54px;
       padding: 10px 6px;
       background: rgba(10, 15, 34, 0.9);
       color: var(--text-main);
       border: 1.5px solid rgba(154, 167, 204, 0.35);
       border-radius: 14px;
-      font-size: 0.92rem;
+      font-size: 0.95rem;
       font-weight: 800;
       cursor: pointer;
       transition: all 0.15s ease;
+      line-height: 1.25;
     }
 
-    .bitrate-btn:active {
+    .option-btn:active {
       transform: scale(0.96);
     }
 
-    .bitrate-btn.active {
+    .option-btn.active {
       background: linear-gradient(135deg, rgba(0, 243, 255, 0.25), rgba(176, 38, 255, 0.28));
       border-color: var(--neon-cyan);
       color: #ffffff;
       box-shadow: 0 0 16px rgba(0, 243, 255, 0.45);
       text-shadow: 0 0 8px rgba(0, 243, 255, 0.8);
+    }
+
+    .option-sub {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--text-sub);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .option-btn.active .option-sub {
+      color: var(--neon-green);
     }
 
     /* 大型 変換実行ボタン */
@@ -315,9 +340,9 @@
 <body>
 
   <header>
-    <div class="cyber-badge">44.1kHz // STEREO // MP3</div>
-    <h1>【WING】- to MP3 - Ver1.0</h1>
-    <p>44.1kHz / ステレオ MP3へ統一変換</p>
+    <div class="cyber-badge">44.1kHz // STEREO // MP3 & WAV</div>
+    <h1>【WING】- to MP3 / WAV - Ver1.1</h1>
+    <p>動画・音声を 44.1kHz / ステレオ MP3 または WAV へ統一変換</p>
   </header>
 
   <div class="container">
@@ -325,23 +350,52 @@
     <label class="upload-box" id="uploadBox" for="fileInput">
       <span class="upload-icon">⚡</span>
       <div class="upload-text">ファイルを選択する</div>
-      <div class="upload-subtext">MP3 / MP4 / MOV / WAV / M4A / AAC / FLAC / OGG<br>常時 44.1kHz / ステレオ MP3 に変換</div>
-      <input type="file" id="fileInput" accept=".mp3,audio/mpeg,audio/*,video/*,.mp4,.mov,.m4a,.wav,.flac,.ogg,.aac,.wma">
+      <div class="upload-subtext">
+        動画: MP4 / MOV / M4V / WebM / MKV / AVI / 3GP<br>
+        音声: MP3 / WAV / M4A / AAC / CAF / AIFF / ALAC / FLAC / OGG / OPUS / WMA<br>
+        常時 44.1kHz / ステレオ（MP3 または WAV）に変換
+      </div>
+      <input
+        type="file"
+        id="fileInput"
+        accept="audio/*,video/*,.mp3,.wav,.m4a,.aac,.caf,.aiff,.aif,.aifc,.alac,.flac,.ogg,.opus,.wma,.amr,.mp4,.mov,.m4v,.webm,.mkv,.avi,.3gp,.3g2"
+      >
     </label>
 
     <!-- 選択されたファイル情報 -->
     <div class="file-info" id="fileInfo">
-      <div class="file-name" id="fileName">sample.mp3</div>
+      <div class="file-name" id="fileName">sample.m4a</div>
       <div class="file-size" id="fileSize">0 MB</div>
     </div>
 
-    <!-- ビットレート設定 -->
+    <!-- 出力形式設定（MP3 / WAV の2択） -->
     <div class="setting-box">
-      <span class="setting-label">OUTPUT BITRATE（出力音質 / 44.1kHz Stereo）</span>
+      <span class="setting-label">OUTPUT FORMAT（変換後の形式）</span>
+      <div class="format-group" id="formatGroup">
+        <button type="button" class="option-btn format-btn active" data-format="mp3">
+          MP3
+          <span class="option-sub">軽量 / 汎用</span>
+        </button>
+        <button type="button" class="option-btn format-btn" data-format="wav">
+          WAV
+          <span class="option-sub">非圧縮 / 16bit PCM</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ビットレート設定（MP3選択時のみ有効） -->
+    <div class="setting-box" id="bitrateBox">
+      <span class="setting-label">OUTPUT BITRATE（MP3音質 / 44.1kHz Stereo）</span>
       <div class="bitrate-group" id="bitrateGroup">
-        <button type="button" class="bitrate-btn" data-bitrate="128">128k</button>
-        <button type="button" class="bitrate-btn active" data-bitrate="192">192k<br><span style="font-size:0.7rem;">STD</span></button>
-        <button type="button" class="bitrate-btn" data-bitrate="320">320k<br><span style="font-size:0.7rem;">HIGH</span></button>
+        <button type="button" class="option-btn bitrate-btn" data-bitrate="128">128k</button>
+        <button type="button" class="option-btn bitrate-btn active" data-bitrate="192">
+          192k
+          <span class="option-sub">STD</span>
+        </button>
+        <button type="button" class="option-btn bitrate-btn" data-bitrate="320">
+          320k
+          <span class="option-sub">HIGH</span>
+        </button>
       </div>
     </div>
 
@@ -360,7 +414,7 @@
     <a class="download-btn" id="downloadBtn" href="#" download="output.mp3">MP3をダウンロードする</a>
   </div>
 
-  <footer>【WING】- to MP3 - Ver1.0 // 44.1kHz STEREO ENGINE</footer>
+  <footer>【WING】- to MP3 / WAV - Ver1.1 // 44.1kHz STEREO ENGINE</footer>
 
   <script>
     const uploadBox = document.getElementById('uploadBox');
@@ -368,6 +422,8 @@
     const fileInfo = document.getElementById('fileInfo');
     const fileNameEl = document.getElementById('fileName');
     const fileSizeEl = document.getElementById('fileSize');
+    const formatButtons = document.querySelectorAll('.format-btn');
+    const bitrateBox = document.getElementById('bitrateBox');
     const bitrateButtons = document.querySelectorAll('.bitrate-btn');
     const convertBtn = document.getElementById('convertBtn');
     const statusBox = document.getElementById('statusBox');
@@ -376,6 +432,7 @@
     const downloadBtn = document.getElementById('downloadBtn');
 
     let selectedFile = null;
+    let selectedFormat = 'mp3';
     let selectedBitrate = 192;
     let currentObjectUrl = null;
 
@@ -400,18 +457,31 @@
       progressBar.style.width = `${Math.max(0, Math.min(100, percent))}%`;
     }
 
-    function isMp3File(file) {
+    function isSameFormatFile(file, format) {
       if (!file) return false;
       const lowerName = file.name.toLowerCase();
-      return lowerName.endsWith('.mp3') || file.type === 'audio/mpeg' || file.type === 'audio/mp3';
+      if (format === 'mp3') {
+        return lowerName.endsWith('.mp3') || file.type === 'audio/mpeg' || file.type === 'audio/mp3';
+      }
+      if (format === 'wav') {
+        return lowerName.endsWith('.wav') || file.type === 'audio/wav' || file.type === 'audio/x-wav';
+      }
+      return false;
     }
 
     function buildOutputFileName(originalName) {
       const baseName = originalName.replace(/\.[^/.]+$/, '') || 'converted';
-      if (isMp3File(selectedFile)) {
-        return `${baseName}_44100_stereo_${selectedBitrate}k.mp3`;
+      if (selectedFormat === 'mp3') {
+        if (isSameFormatFile(selectedFile, 'mp3')) {
+          return `${baseName}_44100_stereo_${selectedBitrate}k.mp3`;
+        }
+        return `${baseName}.mp3`;
+      } else {
+        if (isSameFormatFile(selectedFile, 'wav')) {
+          return `${baseName}_44100_stereo.wav`;
+        }
+        return `${baseName}.wav`;
       }
-      return `${baseName}.mp3`;
     }
 
     // 任意チャンネル・任意サンプルレートのAudioBufferを 44100Hz / 2ch ステレオに変換
@@ -436,6 +506,77 @@
       source.connect(offlineCtx.destination);
       source.start(0);
       return await offlineCtx.startRendering();
+    }
+
+    // AudioBuffer (Stereo 44100Hz) を 16bit PCM WAV Blob に変換
+    function encodeStereoBufferToWav(audioBuffer) {
+      const numChannels = 2;
+      const sampleRate = audioBuffer.sampleRate;
+      const format = 1; // PCM
+      const bitDepth = 16;
+      const bytesPerSample = bitDepth / 8;
+      const blockAlign = numChannels * bytesPerSample;
+      const length = audioBuffer.length;
+      const dataSize = length * blockAlign;
+      const buffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buffer);
+
+      const writeString = (offset, str) => {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      };
+
+      // RIFFヘッダー
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeString(8, 'WAVE');
+
+      // fmtチャンク
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, format, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * blockAlign, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, bitDepth, true);
+
+      // dataチャンク
+      writeString(36, 'data');
+      view.setUint32(40, dataSize, true);
+
+      // インターリーブ書き込み（L, R, L, R...）
+      const left = audioBuffer.getChannelData(0);
+      const right = audioBuffer.getChannelData(1);
+      let offset = 44;
+      for (let i = 0; i < length; i++) {
+        const l = Math.max(-1, Math.min(1, left[i]));
+        view.setInt16(offset, l < 0 ? l * 0x8000 : l * 0x7FFF, true);
+        offset += 2;
+
+        const r = Math.max(-1, Math.min(1, right[i]));
+        view.setInt16(offset, r < 0 ? r * 0x8000 : r * 0x7FFF, true);
+        offset += 2;
+      }
+
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    function updateFormatUI() {
+      const upper = selectedFormat.toUpperCase();
+      convertBtn.textContent = `${upper}に変換する`;
+      if (selectedFormat === 'wav') {
+        bitrateBox.classList.add('disabled-box');
+      } else {
+        bitrateBox.classList.remove('disabled-box');
+      }
+      // フォーマット変更時は前回のダウンロードリンクをリセット
+      downloadBtn.style.display = 'none';
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = null;
+      }
     }
 
     function handleFileSelect(file) {
@@ -482,6 +623,15 @@
       }
     });
 
+    formatButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        formatButtons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedFormat = btn.dataset.format || 'mp3';
+        updateFormatUI();
+      });
+    });
+
     bitrateButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
         bitrateButtons.forEach((b) => b.classList.remove('active'));
@@ -493,7 +643,7 @@
     convertBtn.addEventListener('click', async () => {
       if (!selectedFile) return;
 
-      if (typeof lamejs === 'undefined' || !lamejs.Mp3Encoder) {
+      if (selectedFormat === 'mp3' && (typeof lamejs === 'undefined' || !lamejs.Mp3Encoder)) {
         updateStatus('ERROR: MP3エンコーダを読み込めませんでした。ネットワーク接続を確認してください。', 0);
         return;
       }
@@ -518,46 +668,56 @@
         updateStatus('44100Hz / ステレオに変換中...', 45);
         const stereoBuffer = await renderTo44100Stereo(decodedBuffer);
 
-        updateStatus(`MP3エンコード中 (44100Hz / Stereo / ${selectedBitrate}kbps)...`, 58);
+        let outputBlob = null;
 
-        const targetSampleRate = 44100;
-        const channels = 2;
-        const leftSamples = floatTo16BitPCM(stereoBuffer.getChannelData(0));
-        const rightSamples = floatTo16BitPCM(stereoBuffer.getChannelData(1));
+        if (selectedFormat === 'mp3') {
+          updateStatus(`MP3エンコード中 (44100Hz / Stereo / ${selectedBitrate}kbps)...`, 58);
 
-        const encoder = new lamejs.Mp3Encoder(channels, targetSampleRate, selectedBitrate);
-        const mp3Data = [];
-        const blockSize = 1152;
-        const totalSamples = leftSamples.length;
+          const targetSampleRate = 44100;
+          const channels = 2;
+          const leftSamples = floatTo16BitPCM(stereoBuffer.getChannelData(0));
+          const rightSamples = floatTo16BitPCM(stereoBuffer.getChannelData(1));
 
-        for (let i = 0; i < totalSamples; i += blockSize) {
-          const leftChunk = leftSamples.subarray(i, i + blockSize);
-          const rightChunk = rightSamples.subarray(i, i + blockSize);
-          const mp3buf = encoder.encodeBuffer(leftChunk, rightChunk);
+          const encoder = new lamejs.Mp3Encoder(channels, targetSampleRate, selectedBitrate);
+          const mp3Data = [];
+          const blockSize = 1152;
+          const totalSamples = leftSamples.length;
 
-          if (mp3buf.length > 0) {
-            mp3Data.push(new Uint8Array(mp3buf));
+          for (let i = 0; i < totalSamples; i += blockSize) {
+            const leftChunk = leftSamples.subarray(i, i + blockSize);
+            const rightChunk = rightSamples.subarray(i, i + blockSize);
+            const mp3buf = encoder.encodeBuffer(leftChunk, rightChunk);
+
+            if (mp3buf.length > 0) {
+              mp3Data.push(new Uint8Array(mp3buf));
+            }
+
+            if (i % (blockSize * 40) === 0) {
+              const encodeProgress = 58 + Math.floor((i / totalSamples) * 38);
+              updateStatus(`MP3エンコード中... ${encodeProgress}%`, encodeProgress);
+              await new Promise((resolve) => setTimeout(resolve, 0));
+            }
           }
 
-          if (i % (blockSize * 40) === 0) {
-            const encodeProgress = 58 + Math.floor((i / totalSamples) * 38);
-            updateStatus(`MP3エンコード中... ${encodeProgress}%`, encodeProgress);
-            await new Promise((resolve) => setTimeout(resolve, 0));
+          const flushBuf = encoder.flush();
+          if (flushBuf.length > 0) {
+            mp3Data.push(new Uint8Array(flushBuf));
           }
+
+          outputBlob = new Blob(mp3Data, { type: 'audio/mpeg' });
+        } else {
+          updateStatus('WAVデータ生成中 (44100Hz / Stereo / 16bit PCM)...', 75);
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          outputBlob = encodeStereoBufferToWav(stereoBuffer);
         }
 
-        const flushBuf = encoder.flush();
-        if (flushBuf.length > 0) {
-          mp3Data.push(new Uint8Array(flushBuf));
-        }
-
-        const mp3Blob = new Blob(mp3Data, { type: 'audio/mpeg' });
-        currentObjectUrl = URL.createObjectURL(mp3Blob);
+        currentObjectUrl = URL.createObjectURL(outputBlob);
 
         const outputName = buildOutputFileName(selectedFile.name);
+        const upperFormat = selectedFormat.toUpperCase();
         downloadBtn.href = currentObjectUrl;
         downloadBtn.download = outputName;
-        downloadBtn.textContent = `MP3をダウンロード（${formatFileSize(mp3Blob.size)}）`;
+        downloadBtn.textContent = `${upperFormat}をダウンロード（${formatFileSize(outputBlob.size)}）`;
         downloadBtn.style.display = 'block';
 
         updateStatus(`変換完了（44100Hz / Stereo / ${outputName}）`, 100);
